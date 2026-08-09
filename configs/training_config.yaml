@@ -1,0 +1,104 @@
+# ============================================================
+# German LLM Fine-Tuning Configuration
+# QLoRA + PEFT + TRL for German Sentiment Analysis
+# ============================================================
+
+# Experiment identification
+experiment:
+  name: "german-sentiment-mistral-7b"
+  output_dir: "outputs/german-sentiment-mistral-7b"
+  logging_dir: "logs"
+  report_to: "wandb"  # Options: wandb, tensorboard, none
+
+# Base model configuration
+model:
+  base_model: "unsloth/mistral-7b-instruct-v0.2-bnb-4bit"
+  max_seq_length: 1024
+  dtype: null  # Auto-detect (float16 for V100, bfloat16 for Ampere+)
+  load_in_4bit: true
+
+# LoRA / PEFT configuration
+lora:
+  r: 64                    # LoRA rank (higher = more expressive, more params)
+  alpha: 128               # LoRA scaling (typically 2*r)
+  dropout: 0.05            # Dropout for regularization
+  bias: "none"             # Bias training mode
+  use_gradient_checkpointing: true
+  random_state: 42
+  use_rslora: false        # Rank-stabilized LoRA (set true for very high rank)
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+# Dataset configuration
+dataset:
+  name: "cardiffnlp/tweet_sentiment_multilingual"
+  subset: "german"
+  text_column: "text"
+  label_column: "label"
+  instruction_template: "alpaca_short"  # Options: alpaca, alpaca_short
+  split_ratios:
+    train: 0.8
+    validation: 0.1
+    test: 0.1
+  seed: 42
+
+# Training arguments (TRL SFTTrainer)
+training:
+  num_train_epochs: 3
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 4
+  learning_rate: 2.0e-4
+  warmup_steps: 100
+  warmup_ratio: 0.1
+  lr_scheduler_type: "cosine"
+
+  # Optimization
+  optim: "adamw_8bit"
+  weight_decay: 0.01
+  max_grad_norm: 0.3
+
+  # Logging & Saving
+  logging_steps: 10
+  eval_steps: 200
+  save_steps: 500
+  save_total_limit: 3
+
+  # Evaluation
+  evaluation_strategy: "steps"
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  greater_is_better: false
+
+  # Precision & Performance
+  fp16: false
+  bf16: true              # Set true for Ampere+ GPUs (RTX 30xx, A100, etc.)
+  dataloader_num_workers: 4
+  dataloader_pin_memory: true
+  group_by_length: true
+
+  # Advanced
+  max_steps: -1           # Override epochs if > 0
+  neftune_noise_alpha: 5  # NEFTune noise for generalization
+
+# Inference configuration
+inference:
+  max_new_tokens: 64
+  temperature: 0.1        # Low temp for classification tasks
+  top_p: 0.9
+  top_k: 50
+  do_sample: false        # Greedy decoding for classification
+  repetition_penalty: 1.1
+
+# Weights & Biases logging
+wandb:
+  project: "german-llm-finetune"
+  entity: null            # Your W&B username or team
+  tags: ["german", "sentiment", "mistral-7b", "qlora"]
+  notes: "German sentiment analysis with QLoRA fine-tuning"
