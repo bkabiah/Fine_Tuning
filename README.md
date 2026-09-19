@@ -6,6 +6,49 @@ Dieses Repository demonstriert modernes Large Language Model Fine-Tuning für de
 
 ---
 
+
+## 📖 Einführung
+Dieses Projekt bietet eine modulare und speichereffiziente Pipeline zum Fine-Tuning von Large Language Models (LLMs) speziell für die deutsche Sprache. Unter Einsatz modernster Techniken wie 4-Bit-Quantisierung (QLoRA), Parameter-Efficient Fine-Tuning (PEFT) und der TRL-Bibliothek wird ein Mistral-7B-Modell gezielt auf Sentiment-Daten trainiert. Durch die Integration von Unsloth wird die Trainingsgeschwindigkeit maximiert und der VRAM-Verbrauch drastisch reduziert, was das Training sogar auf Consumer-GPUs ermöglicht. Das Projekt demonstriert einen vollständigen MLOps-Workflow von der Datenaufbereitung über das Training mit Experiment-Tracking bis hin zur Bereitstellung via Gradio-UI.
+
+---
+
+
+## 🏗️ Architektur
+
+Das folgende Diagramm veranschaulicht den End-to-End-Workflow des Projekts:
+
+```mermaid
+graph TD
+    subgraph Datenpipeline
+        A[📊 Hugging Face Dataset<br/>cardiffnlp/tweet_sentiment_multilingual] --> B[🔄 Preprocessing<br/>dataset_loader.py]
+        B -->|Alpaca Instruction Format| C[(🗄️ Formatierter Datensatz<br/>Train 80% / Val 10% / Test 10%)]
+    end
+
+    subgraph Training & Fine-Tuning
+        C --> D[🧠 Base Model<br/>Mistral-7B 4-bit Quantized]
+        E[⚙️ QLoRA/PEFT Config<br/>r=64, alpha=128, target_modules] --> D
+        D --> F[🚀 Training Engine<br/>Unsloth + TRL SFTTrainer]
+        F -.->|Metriken & Logs| G[📈 Weights & Biases / TensorBoard]
+    end
+
+    subgraph Deployment & Inference
+        F --> H[💾 Modell-Artefakte<br/>LoRA Adapter / Merged Model]
+        H --> I[💻 Inference Engine<br/>inference.py]
+        I --> J[🌐 Gradio Web UI]
+        I --> K[⌨️ CLI / Batch Processing]
+    end
+
+    classDef data fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+    classDef train fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+    classDef deploy fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px;
+    
+    class A,B,C data;
+    class D,E,F,G train;
+    class H,I,J,K deploy;
+
+```
+
+
 ## 🚀 Features
 
 - **QLoRA Fine-Tuning** – Trainiere 7B-Parameter-Modelle auf einer einzelnen GPU (8GB+ VRAM)
